@@ -56,7 +56,7 @@
             color: '#ffffff',
             textShadow: '1px 1px 0px #000000, -1px -1px 0px #000000, 1px -1px 0px #000000, -1px 1px 0px #000000',
             fontFamily: 'Consolas, "Lucida Console", "Courier New", monospace',
-            fontSize: '15px',
+            fontSize: '17px',
             fontWeight: 'bold',
             letterSpacing: '0.5px',
             lineHeight: '1',
@@ -95,7 +95,7 @@
 
             color: '#fff',
             fontFamily: 'Consolas, monospace',
-            boxShadow: '0 0 15px rgba(0,0,0,0.8)'
+            boxShadow: '0 0 17px rgba(0,0,0,0.8)'
         });
 
         const tabs = document.createElement('div');
