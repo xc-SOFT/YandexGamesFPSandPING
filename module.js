@@ -198,8 +198,8 @@
             );
 
         } else {
-            createKeyRow(content, 'Управление FPS', 'fps');
-            createKeyRow(content, 'Управление Пингом', 'ping');
+            createKeyRow(content, 'Отображение FPS', 'fps');
+            createKeyRow(content, 'Отображение PING', 'ping');
             createKeyRow(content, 'Открыть Меню', 'menu');
         }
     }
