@@ -1,7 +1,9 @@
+
+// Yandex Games FPS and Ping HUD
+// Version 8.0
+
 (function () {
     'use strict';
-
-    if (window.top === window.self) return;
 
     const config = {
         keys: {
@@ -27,6 +29,13 @@
     let menu;
 
     function init() {
+        if (!document.body) {
+            requestAnimationFrame(init);
+            return;
+        }
+
+        if (document.getElementById('hud-fps')) return;
+
         fpsBox = createOverlay('FPS: --', 'left', 'hud-fps');
         pingBox = createOverlay('Ping: -- ms', 'right', 'hud-ping');
         menu = createMenu();
@@ -36,9 +45,7 @@
         startFpsLoop(fpsBox);
         startPingLoop(pingBox);
 
-        window.addEventListener('keydown', e => {
-            handleKeyPress(e);
-        }, true);
+        window.addEventListener('keydown', handleKeyPress, true);
 
         updateVisibility();
     }
@@ -137,15 +144,12 @@
             minHeight: '150px',
             maxHeight: '150px',
             flex: '0 0 150px',
-
             padding: '8px 14px',
             boxSizing: 'border-box',
-
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
             alignItems: 'stretch',
-
             overflow: 'hidden'
         });
 
@@ -196,7 +200,6 @@
                 () => toggleFeature('ping'),
                 63
             );
-
         } else {
             createKeyRow(content, 'Управление FPS', 'fps');
             createKeyRow(content, 'Управление Пингом', 'ping');
@@ -204,8 +207,6 @@
         }
     }
 
-    // Единая функция переключения FPS и Ping
-    // Используется и меню, и горячими клавишами
     function toggleFeature(type) {
         if (type === 'fps') {
             config.state.showFps = !config.state.showFps;
@@ -229,15 +230,12 @@
             minHeight: height + 'px',
             maxHeight: height + 'px',
             flex: `0 0 ${height}px`,
-
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-
             boxSizing: 'border-box',
             background: '#222',
             border: '1px solid #444',
-
             cursor: 'pointer',
             fontSize: '15px',
             fontWeight: 'bold'
@@ -267,21 +265,16 @@
             minHeight: '36px',
             maxHeight: '36px',
             flex: '0 0 36px',
-
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-
             padding: '0 9px',
             boxSizing: 'border-box',
-
             border: `1px solid ${
                 active ? (config.state.message ? '#f44' : '#ff0') : '#444'
             }`,
-
             background: active ? '#333' : '#222',
             color: '#fff',
-
             cursor: 'pointer',
             fontSize: '12px'
         });
@@ -325,8 +318,6 @@
 
     function handleKeyPress(e) {
         if (config.state.waitingForInput) {
-
-            // Escape отменяет переназначение
             if (e.code === 'Escape') {
                 e.preventDefault();
                 e.stopPropagation();
@@ -339,7 +330,6 @@
                 return;
             }
 
-            // Клавиша меню закрывает меню во время переназначения
             if (
                 e.code === config.keys.menu &&
                 config.state.waitingForInput !== 'menu'
@@ -366,7 +356,6 @@
             const target = config.state.waitingForInput;
             const newKey = e.code;
 
-            // Проверяем, занята ли клавиша
             const conflict = Object.entries(config.keys).some(
                 ([action, value]) => action !== target && value === newKey
             );
@@ -377,9 +366,7 @@
                 return;
             }
 
-            // Назначаем только свободную клавишу
             config.keys[target] = newKey;
-
             config.state.waitingForInput = null;
             config.state.message = '';
 
@@ -387,20 +374,15 @@
             return;
         }
 
-        // Горячие клавиши используют ту же функцию,
-        // что и кнопки в меню
         if (e.code === config.keys.fps) {
             e.preventDefault();
             toggleFeature('fps');
-
         } else if (e.code === config.keys.ping) {
             e.preventDefault();
             toggleFeature('ping');
-
         } else if (e.code === config.keys.menu) {
             e.preventDefault();
             toggleMenu();
-
         } else if (e.code === 'Escape' && config.state.menuOpen) {
             e.preventDefault();
             toggleMenu();
