@@ -56,7 +56,7 @@
             color: '#ffffff',
             textShadow: '1px 1px 0px #000000, -1px -1px 0px #000000, 1px -1px 0px #000000, -1px 1px 0px #000000',
             fontFamily: 'Consolas, "Lucida Console", "Courier New", monospace',
-            fontSize: '20px',
+            fontSize: '17px',
             fontWeight: 'bold',
             letterSpacing: '0.5px',
             lineHeight: '1',
