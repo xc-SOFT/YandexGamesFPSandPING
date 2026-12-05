@@ -7,7 +7,8 @@
         keys: {
             fps: 'Numpad3',
             ping: 'Numpad2',
-            menu: 'Numpad8'
+            menu: 'Numpad8',
+            zoom: 'Backquote' // Клавиша Ё / ~ по умолчанию
         },
         state: {
             showFps: true,
@@ -15,18 +16,52 @@
             menuOpen: false,
             currentTab: 'main',
             waitingForInput: null,
-            message: ''
+            message: '',
+            isZoomed: false // Состояние зума
         }
     };
 
     const MENU_WIDTH = 280;
-    const MENU_HEIGHT = 190;
+    const MENU_HEIGHT = 225; // Увеличил высоту для новой кнопки
 
     let fpsBox;
     let pingBox;
     let menu;
+    let zoomContainer; // Контейнер для зума
 
     function init() {
+        // Создаем контейнер для зума, который будет оборачивать body или накладываться сверху
+        // Для безопасности лучше использовать отдельный слой с transform
+        zoomContainer = document.createElement('div');
+        Object.assign(zoomContainer.style, {
+            position: 'fixed',
+            top: '0',
+            left: '0',
+            width: '100vw',
+            height: '100vh',
+            zIndex: '1', // Ниже HUD, но выше контента если нужно, или просто трансформация
+            transformOrigin: 'center center',
+            transition: 'transform 0.3s ease-out',
+            pointerEvents: 'none', // Чтобы клики проходили сквозь него, если он пустой
+            overflow: 'hidden'
+        });
+        
+        // Вставляем контейнер зума в начало body
+        if (document.body) {
+            document.body.prepend(zoomContainer);
+            // Перемещаем все существующие дети body внутрь zoomContainer, кроме наших оверлеев
+            // Это сложный момент для iframe-скриптов, поэтому применим зум ко всему body через class или style
+            // Более безопасный метод для инжекта: менять scale у самого body, но тогда HUD тоже увеличится.
+            // Поэтому создадим "обертку" для контента сайта.
+            
+            const children = Array.from(document.body.children);
+            children.forEach(child => {
+                // Не трогаем наши элементы
+                if (['hud-fps', 'hud-ping', 'cheat-menu'].includes(child.id)) return;
+                zoomContainer.appendChild(child);
+            });
+        }
+
         fpsBox = createOverlay('FPS: --', 'left', 'hud-fps');
         pingBox = createOverlay('Ping: -- ms', 'right', 'hud-ping');
         menu = createMenu();
@@ -41,6 +76,12 @@
         }, true);
 
         updateVisibility();
+    }
+
+    function applyZoom() {
+        if (!zoomContainer) return;
+        // 2x приближение
+        zoomContainer.style.transform = config.state.isZoomed ? 'scale(2)' : 'scale(1)';
     }
 
     function createOverlay(text, side, id) {
@@ -69,6 +110,7 @@
 
     function createMenu() {
         const menuElement = document.createElement('div');
+        menuElement.id = 'cheat-menu';
 
         Object.assign(menuElement.style, {
             position: 'fixed',
@@ -133,10 +175,10 @@
 
         Object.assign(content.style, {
             width: '100%',
-            height: '150px',
-            minHeight: '150px',
-            maxHeight: '150px',
-            flex: '0 0 150px',
+            height: '185px', // Увеличил контентную область
+            minHeight: '185px',
+            maxHeight: '185px',
+            flex: '0 0 185px',
 
             padding: '8px 14px',
             boxSizing: 'border-box',
@@ -146,7 +188,8 @@
             justifyContent: 'space-between',
             alignItems: 'stretch',
 
-            overflow: 'hidden'
+            overflowY: 'auto', // Добавил скролл на всякий случай
+            overflowX: 'hidden'
         });
 
         menuElement.append(tabs, content);
@@ -187,30 +230,39 @@
                 content,
                 `FPS: ${config.state.showFps ? '[ВКЛ]' : '[ВЫКЛ]'}`,
                 () => toggleFeature('fps'),
-                63
+                45
             );
 
             createButton(
                 content,
                 `Пинг: ${config.state.showPing ? '[ВКЛ]' : '[ВЫКЛ]'}`,
                 () => toggleFeature('ping'),
-                63
+                45
+            );
+
+            createButton(
+                content,
+                `Зум (2x): ${config.state.isZoomed ? '[ВКЛ]' : '[ВЫКЛ]'}`,
+                () => toggleFeature('zoom'),
+                45
             );
 
         } else {
             createKeyRow(content, 'Отображение FPS', 'fps');
             createKeyRow(content, 'Отображение PING', 'ping');
             createKeyRow(content, 'Открыть Меню', 'menu');
+            createKeyRow(content, 'Приближение (Зум)', 'zoom');
         }
     }
 
-    // Единая функция переключения FPS и Ping
-    // Используется и меню, и горячими клавишами
     function toggleFeature(type) {
         if (type === 'fps') {
             config.state.showFps = !config.state.showFps;
         } else if (type === 'ping') {
             config.state.showPing = !config.state.showPing;
+        } else if (type === 'zoom') {
+            config.state.isZoomed = !config.state.isZoomed;
+            applyZoom();
         }
 
         updateVisibility();
@@ -239,7 +291,7 @@
             border: '1px solid #444',
 
             cursor: 'pointer',
-            fontSize: '15px',
+            fontSize: '14px',
             fontWeight: 'bold'
         });
 
@@ -283,7 +335,8 @@
             color: '#fff',
 
             cursor: 'pointer',
-            fontSize: '12px'
+            fontSize: '12px',
+            marginBottom: '4px'
         });
 
         const labelSpan = document.createElement('span');
@@ -326,7 +379,6 @@
     function handleKeyPress(e) {
         if (config.state.waitingForInput) {
 
-            // Escape отменяет переназначение
             if (e.code === 'Escape') {
                 e.preventDefault();
                 e.stopPropagation();
@@ -339,7 +391,6 @@
                 return;
             }
 
-            // Клавиша меню закрывает меню во время переназначения
             if (
                 e.code === config.keys.menu &&
                 config.state.waitingForInput !== 'menu'
@@ -366,7 +417,6 @@
             const target = config.state.waitingForInput;
             const newKey = e.code;
 
-            // Проверяем, занята ли клавиша
             const conflict = Object.entries(config.keys).some(
                 ([action, value]) => action !== target && value === newKey
             );
@@ -377,7 +427,6 @@
                 return;
             }
 
-            // Назначаем только свободную клавишу
             config.keys[target] = newKey;
 
             config.state.waitingForInput = null;
@@ -387,8 +436,6 @@
             return;
         }
 
-        // Горячие клавиши используют ту же функцию,
-        // что и кнопки в меню
         if (e.code === config.keys.fps) {
             e.preventDefault();
             toggleFeature('fps');
@@ -396,6 +443,10 @@
         } else if (e.code === config.keys.ping) {
             e.preventDefault();
             toggleFeature('ping');
+
+        } else if (e.code === config.keys.zoom) {
+            e.preventDefault();
+            toggleFeature('zoom');
 
         } else if (e.code === config.keys.menu) {
             e.preventDefault();
@@ -467,7 +518,7 @@
 
             img.onload = finish;
             img.onerror = finish;
-            img.src = '/favicon.ico?' + Math.random();
+            img.src = location.origin + '/?' + Math.random();
         }
 
         loop();
